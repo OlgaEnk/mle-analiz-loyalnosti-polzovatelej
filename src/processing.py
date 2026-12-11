@@ -97,16 +97,17 @@ class DataProcessor:
             avg_days_since_prev=('days_since_prev', 'mean')
         ).reset_index()
         
-        # Добавляем признак is_two
+        # Создаем признак is_two (совершил ли пользователь 2 и более заказа)
         user_profile['is_two'] = (user_profile['total_orders'] >= 2).astype(int)
         
-        # Очистка аномалий профилей (отрицательная выручка и выбросы по заказам)
+        # 1. Удаляем отрицательную среднюю выручку
         user_profile = user_profile[user_profile['avg_revenue_rub'] >= 0]
         
+        # 2. Считаем 95-й перцентиль от ОЧИЩЕННОГО профиля
         percentile_95_orders = user_profile['total_orders'].quantile(0.95)
         user_profile = user_profile[user_profile['total_orders'] <= percentile_95_orders]
         
-        return user_profile
+        return user_profile 
 
     def calculate_retention_and_correlations(self, user_profile):
         """Расчет метрик удержания и корреляционный анализ."""
@@ -122,3 +123,5 @@ class DataProcessor:
         corr_matrix = df_corr.phik_matrix(interval_cols=['total_orders'], njobs=1)
         
         return overall_return_rate, event_return, corr_matrix
+
+    
