@@ -14,11 +14,11 @@ class DataProcessor:
     def __init__(self):
         """Инициализация класса, загрузка конфигурации БД."""
         self.db_config = {
-            'user': 'praktikum_student',
-            'pwd': 'Sdf4$2;d-d30pp',
-            'host': 'rc1e-oa2gp4mf9egcsq5k.mdb.yandexcloud.net',
-            'port': 6432,  # Именно число, а не строка!
-            'db': 'data-analyst-afisha'
+            'user': os.getenv('DB_USER'),
+            'pwd': os.getenv('DB_PWD'),
+            'host': os.getenv('DB_HOST'),
+            'port': int(os.getenv('DB_PORT')),  # Приводим порт к числу
+            'db': os.getenv('DB_NAME')
         }
         self.engine = None
 
