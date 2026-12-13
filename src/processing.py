@@ -123,6 +123,45 @@ class DataProcessor:
         corr_matrix = df_corr.phik_matrix(interval_cols=['total_orders'], njobs=1)
         
         return overall_return_rate, event_return, corr_matrix
+    
+    def calculate_financial_metrics(self, user_profile, df_processed):
+        """Расчет средней выручки и медианных чеков."""
+        # Средняя выручка (считаем по профилям, как в ноутбуке)
+        avg_revenue = user_profile['avg_revenue_rub'].mean()
+        # Медианное количество билетов
+        median_tickets = df_processed['tickets_count'].median()
+        
+        # Медианы чеков для групп
+        median_check_returned = user_profile[user_profile['is_two'] == 1]['avg_revenue_rub'].median()
+        median_check_one = user_profile[user_profile['is_two'] == 0]['avg_revenue_rub'].median()
+        
+        return avg_revenue, median_tickets, median_check_returned, median_check_one
 
+    def analyze_retention_by_segments(self, user_profile):
+        """Анализ возвратов по устройствам, регионам и дням недели."""
+        # 1. По устройству
+        device_return = user_profile.groupby('first_device')['is_two'].agg(['mean', 'count'])
+        device_return.columns = ['Доля возвратов', 'Количество пользователей']
+        
+        # 2. По регионам (топ-10)
+        region_return = user_profile.groupby('first_region')['is_two'].agg(['mean', 'count'])
+        region_return.columns = ['Доля возвратов', 'Количество пользователей']
+        region_return_top10 = region_return.sort_values('Количество пользователей', ascending=False).head(10)
+        
+        # 3. По дням недели
+        # Добавляем день недели, если его нет (переводим на русский)
+        if 'first_order_weekday' not in user_profile.columns:
+            weekday_translation = {
+                'Monday': 'Понедельник', 'Tuesday': 'Вторник', 'Wednesday': 'Среда',
+                'Thursday': 'Четверг', 'Friday': 'Пятница', 'Saturday': 'Суббота', 'Sunday': 'Воскресенье'
+            }
+            user_profile['first_order_weekday'] = user_profile['first_order_dt'].dt.day_name().map(weekday_translation)
+            
+        weekday_return = user_profile.groupby('first_order_weekday')['is_two'].agg(['mean', 'count'])
+        weekday_return.columns = ['Доля возвратов', 'Количество пользователей']
+        weekday_order = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
+        weekday_return = weekday_return.reindex(weekday_order)
+        
+        return device_return, region_return_top10, weekday_return
 
     

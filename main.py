@@ -38,22 +38,23 @@ def main():
     # 3. Загрузка и предобработка
     print("Загрузка данных из БД...")
     df = processor.load_data_from_db(query)
-    print(f"Строк после загрузки из БД: {len(df)}")
     
     print("Предобработка данных...")
     df_processed = processor.preprocess_data(df)
-    print(f"Строк после предобработки: {len(df_processed)}")
     
     # 4. Создание профилей
     print("Создание профилей пользователей...")
     user_profiles = processor.create_user_profiles(df_processed)
-    print(f"Пользователей после фильтрации: {len(user_profiles)}")
     
-    # 5. Расчет метрик
-    print("Расчет метрик и корреляций...")
+    # 5. Расчет всех метрик (ВСЕ ВЫЧИСЛЕНИЯ ТЕПЕРЬ В КЛАССЕ)
+    print("Расчет метрик...")
     overall_rate, event_retention, corr_matrix = processor.calculate_retention_and_correlations(user_profiles)
     
-    # 6. Вывод краткого отчета
+    # Вызываем новые методы класса
+    avg_revenue, median_tickets, median_check_returned, median_check_one = processor.calculate_financial_metrics(user_profiles, df_processed)
+    device_ret, region_ret, weekday_ret = processor.analyze_retention_by_segments(user_profiles)
+    
+    # 6. Вывод краткого отчета (ТОЛЬКО ВЫВОД, БЕЗ РАСЧЕТОВ)
     print("\n" + "="*60)
     print("КРАТКИЙ ИТОГОВЫЙ ОТЧЕТ")
     print("="*60)
@@ -61,18 +62,23 @@ def main():
     print(f"Всего пользователей в очищенной выборке: {len(user_profiles)}")
     print(f"Средняя доля возвратов (Retention): {overall_rate:.2%}")
     
-    avg_revenue = user_profiles['avg_revenue_rub'].mean()
-    median_tickets = df_processed['tickets_count'].median()
     print(f"Средняя выручка с заказа: {avg_revenue:.2f} руб.")
     print(f"Медианное количество билетов в заказе: {median_tickets}")
     
-    median_check_returned = user_profiles[user_profiles['is_two'] == 1]['avg_revenue_rub'].median()
-    median_check_one = user_profiles[user_profiles['is_two'] == 0]['avg_revenue_rub'].median()
     print(f"\nМедиана среднего чека у вернувшихся (2+ заказа): {median_check_returned:.2f} руб.")
     print(f"Медиана среднего чека у 'одноразовых': {median_check_one:.2f} руб.")
     
     print("\nТоп-3 типа мероприятий по возврату:")
     print(event_retention.head(3))
+    
+    print("\nВозвраты по устройствам:")
+    print(device_ret)
+    
+    print("\nВозвраты по топ-10 регионов:")
+    print(region_ret)
+    
+    print("\nВозвраты по дням недели:")
+    print(weekday_ret)
     
     print("\nКорреляция с числом заказов (total_orders):")
     print(corr_matrix['total_orders'].sort_values(ascending=False))
@@ -82,5 +88,5 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
+
 
